@@ -1314,4 +1314,12 @@ export const pt: Catalog = {
   "Deck-wide. Shown in the editor’s top bar in place of bento/slides. Leave it empty to show the logo alone.": "Para toda a apresentação. Aparece na barra superior do editor no lugar de bento/slides. Deixe vazio para mostrar só o logotipo.",
   "Deck-wide. A picture shown in the editor’s top bar in place of the bento/slides mark. It is stored in the file.": "Para toda a apresentação. Uma imagem mostrada na barra superior do editor no lugar da marca bento/slides. Fica salva no arquivo.",
   "Optional. Used instead of Logo when the editor is dark.": "Opcional. Usado no lugar do Logotipo quando o editor está escuro.",
+  "Diff algorithm": "Algoritmo de diff",
+  "How code tokens are matched across morph slides. Set on the first slide of the morph group.": "Como os tokens de código são combinados entre slides com morph. Definido no primeiro slide do grupo de morph.",
+  "Heckel": "Heckel",
+  "Myers (LCS)": "Myers (LCS)",
+  "Keynote (Token)": "Keynote (Token)",
+  "Keynote (Character)": "Keynote (Caractere)",
+  "Keynote (Word)": "Keynote (Palavra)",
+  "Diff algorithm is set on {where}.": "O algoritmo de diff é definido em {where}.",
 }

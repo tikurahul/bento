@@ -69,7 +69,7 @@ function diffFor(doc: BentoDoc, morphKey: string) {
       if (el.type !== 'code') continue
       const code = el as CodeElement
       if ((code.morphId ?? code.id) !== morphKey) continue
-      parts.push(`${i}\u001f${code.grammarName ?? ''}\u001f${code.content ?? ''}`)
+      parts.push(`${i}\u001f${code.grammarName ?? ''}\u001f${code.diffAlgorithm ?? ''}\u001f${code.content ?? ''}`)
     }
   })
   const sig = parts.join('\u001e')

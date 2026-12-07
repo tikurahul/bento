@@ -589,6 +589,7 @@ export const ELEMENT_CHECKS: Record<string, Check> = {
   // the caller falls back to plain text — a degrade, not a throw.
   content: str(LIMITS.html), grammarName: cssValue(64), themeName: cssValue(64),
   grammarAssetId: cssValue(), themeAssetId: cssValue(),
+  diffAlgorithm: oneOf('heckel', 'myers', 'keynote-token', 'keynote-char', 'keynote-word'),
   // per-element morph configuration (text math formulas & code elements only)
   morph: shape(MODEL_KEYS.morph, {
     duration: num(0.1, 30),

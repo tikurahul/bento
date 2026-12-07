@@ -1316,4 +1316,12 @@ export const ja: Catalog = {
   "Deck-wide. Shown in the editor’s top bar in place of bento/slides. Leave it empty to show the logo alone.": "デッキ全体の設定。エディターの上部バーで bento/slides の代わりに表示されます。空にするとロゴだけを表示します。",
   "Deck-wide. A picture shown in the editor’s top bar in place of the bento/slides mark. It is stored in the file.": "デッキ全体の設定。エディターの上部バーで bento/slides のマークの代わりに表示される画像です。ファイルに保存されます。",
   "Optional. Used instead of Logo when the editor is dark.": "任意。エディターがダークのときに「ロゴ」の代わりに使われます。",
+  "Diff algorithm": "差分アルゴリズム",
+  "How code tokens are matched across morph slides. Set on the first slide of the morph group.": "モーフするスライド間でコードトークンを対応付ける方法。モーフグループの最初のスライドで設定します。",
+  "Heckel": "Heckel",
+  "Myers (LCS)": "Myers (LCS)",
+  "Keynote (Token)": "Keynote (トークン)",
+  "Keynote (Character)": "Keynote (文字)",
+  "Keynote (Word)": "Keynote (単語)",
+  "Diff algorithm is set on {where}.": "差分アルゴリズムは {where} で設定されています。",
 }

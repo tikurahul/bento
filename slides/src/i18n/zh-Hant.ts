@@ -1316,4 +1316,12 @@ export const zhHant: Catalog = {
   "Deck-wide. Shown in the editor’s top bar in place of bento/slides. Leave it empty to show the logo alone.": "整份簡報適用。在編輯器頂列中取代 bento/slides 顯示。留空則只顯示標誌。",
   "Deck-wide. A picture shown in the editor’s top bar in place of the bento/slides mark. It is stored in the file.": "整份簡報適用。在編輯器頂列中取代 bento/slides 標誌顯示的圖片，儲存在檔案中。",
   "Optional. Used instead of Logo when the editor is dark.": "選用。編輯器為深色時取代「標誌」使用。",
+  "Diff algorithm": "差異演算法",
+  "How code tokens are matched across morph slides. Set on the first slide of the morph group.": "變形投影片之間配對程式碼詞元的方式。在變形群組的第一張投影片上設定。",
+  "Heckel": "Heckel",
+  "Myers (LCS)": "Myers (LCS)",
+  "Keynote (Token)": "Keynote (詞元)",
+  "Keynote (Character)": "Keynote (字元)",
+  "Keynote (Word)": "Keynote (單字)",
+  "Diff algorithm is set on {where}.": "差異演算法於 {where} 上設定。",
 }

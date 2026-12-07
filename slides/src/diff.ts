@@ -9,8 +9,16 @@
 // import type, deliberately: only type names are used, and the erased import
 // is what lets scripts/test-codediff.ts run this file under plain node
 // (extensionless runtime imports do not resolve there).
-import type { BentoDoc, Slide } from "./model.ts"
+import type { BentoDoc, CodeElement, DiffAlgorithm, Slide } from "./model.ts"
 import { tokenize, type Tok } from "../../kernel/src/tokenize.ts"
+import { lcsDiff } from "./lcsDiff.ts"
+import {
+  magicMoveC,
+  magicMoveToken,
+  magicMoveW,
+  charTokens,
+  toWordTokens,
+} from "./keynoteDiff.ts"
 
 // Tokens that usually occur in pairs are related to each other.
 // This way, if one is matched then the other is also matched automatically.
@@ -33,8 +41,8 @@ export class Token {
   readonly offset: number
   // Related tokens when applicable.
   // This is only populated when the content is in the `RELATED_TOKENS_*` set.
-  _related: Token|undefined
-  _relatedIndex: number|undefined
+  _related: Token | undefined
+  _relatedIndex: number | undefined
 
   constructor(content: string, scopes: Array<string>, lineNumber: number, offset: number) {
     this.content = content
@@ -141,6 +149,28 @@ export type Delete = {
 
 export type State = typeof Empty | Match | Insert | Delete
 
+/**
+ * Finds the first `CodeElement` in `doc` belonging to the `morphKey` group
+ * (`el.morphId ?? el.id === mid`). That first element owns group-wide code
+ * morph settings such as `diffAlgorithm`, keeping the whole morph chain on
+ * one consistent algorithm and token granularity.
+ */
+export function firstCodeWithMorphKey(
+  doc: BentoDoc,
+  mid: string | undefined
+): { slide: Slide; slideIndex: number; element: CodeElement } | undefined {
+  if (!mid) return undefined
+  for (let i = 0; i < doc.slides.length; i += 1) {
+    const slide = doc.slides[i]
+    for (const el of slide.elements) {
+      if (el.type === 'code' && (el.morphId ?? el.id) === mid) {
+        return { slide, slideIndex: i, element: el }
+      }
+    }
+  }
+  return undefined
+}
+
 /** Diff algorithm. */
 
 export class HeckelDiff {
@@ -161,11 +191,15 @@ export class HeckelDiff {
     // Output
     let states: Map<number, State[]> = new Map<number, State[]>()
     const slides = this.doc.slides
-    // Parse the slides only once
+    const algorithm = firstCodeWithMorphKey(this.doc, mid)?.element.diffAlgorithm ?? 'heckel'
+    // Parse the slides only once, adjusting token granularity before slide-0
+    // morph ids are minted so every slide in the group shares one granularity.
     // Parsed is a 2-D array. First indexed by the slideIndex, then flattened tokens.
     const parsed: Array<Token[]> = []
     for (const slide of slides) {
-      const tokens = HeckelDiff.parse(this.doc, slide, mid)
+      let tokens = HeckelDiff.parse(this.doc, slide, mid)
+      if (algorithm === 'keynote-char') tokens = charTokens(tokens)
+      else if (algorithm === 'keynote-word') tokens = toWordTokens(tokens)
       parsed.push(tokens)
     }
     // For all the tokens in the first code slide, assign them stable ids.
@@ -189,11 +223,27 @@ export class HeckelDiff {
         // Flatten to 1-D to make the diffing easier
         const previous = parsed[entry[0]]
         const current = parsed[entry[1]]
-        const [_, statesC] = HeckelDiff.computeDiff(previous, current)
+        const [_, statesC] = HeckelDiff.diffTokens(algorithm, previous, current)
         states.set(entry[1], statesC)
       }
     }
     return states
+  }
+
+  private static diffTokens(
+    algorithm: DiffAlgorithm,
+    previous: Token[],
+    current: Token[]
+  ): [Array<State>, Array<State>] {
+    switch (algorithm) {
+      case 'myers': return lcsDiff(previous, current)
+      case 'keynote-token': return magicMoveToken(previous, current)
+      case 'keynote-char': return magicMoveC(previous, current)
+      case 'keynote-word': return magicMoveW(previous, current)
+      case 'heckel':
+      default:
+        return HeckelDiff.computeDiff(previous, current)
+    }
   }
 
   static generateMorphId(): string {
@@ -201,7 +251,7 @@ export class HeckelDiff {
     return `m-code-token-${this.count}`
   }
 
-  private static parse(_doc: BentoDoc, slide: Slide, mid: string|undefined): Token[] {
+  private static parse(_doc: BentoDoc, slide: Slide, mid: string | undefined): Token[] {
     const tokens: Token[] = []
     for (const el of slide.elements) {
       // The effective morph key is morphId || id, matching render.ts — a lone
@@ -360,18 +410,18 @@ export class HeckelDiff {
   private static anchors(tokens: Token[]): Map<string, { frequency: number, index: number }> {
     // Keep track of related tokens.
     // Useful to track matching pairs of tokens so we can consume them cleanly.
-    const stack = new Array<{token: Token, index: number}>()
+    const stack = new Array<{ token: Token, index: number }>()
     const freq = new Map<string, { frequency: number, index: number }>()
     for (let i = 0; i < tokens.length; i += 1) {
       const token = tokens[i]
       const key = token.key()
       const content = token.content
       if (RELATED_TOKENS_BEGIN.has(content)) {
-        stack.push({token: token, index: i})
+        stack.push({ token: token, index: i })
       }
       if (RELATED_TOKENS_END.has(content)) {
         var j = 0
-        while(j < RELATED_SEARCH_LIMIT) {
+        while (j < RELATED_SEARCH_LIMIT) {
           const begin = stack.pop()
           if (!begin) break
           if (HeckelDiff.areRelated(begin.token, token)) {

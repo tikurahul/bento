@@ -1316,4 +1316,12 @@ export const zhHans: Catalog = {
   "Deck-wide. Shown in the editor’s top bar in place of bento/slides. Leave it empty to show the logo alone.": "整个演示文稿适用。在编辑器顶栏中代替 bento/slides 显示。留空则只显示标志。",
   "Deck-wide. A picture shown in the editor’s top bar in place of the bento/slides mark. It is stored in the file.": "整个演示文稿适用。在编辑器顶栏中代替 bento/slides 标志显示的图片，保存在文件中。",
   "Optional. Used instead of Logo when the editor is dark.": "可选。编辑器为深色时代替“标志”使用。",
+  "Diff algorithm": "差异算法",
+  "How code tokens are matched across morph slides. Set on the first slide of the morph group.": "变形幻灯片之间匹配代码词元的方式。在变形组的第一张幻灯片上设置。",
+  "Heckel": "Heckel",
+  "Myers (LCS)": "Myers (LCS)",
+  "Keynote (Token)": "Keynote (词元)",
+  "Keynote (Character)": "Keynote (字符)",
+  "Keynote (Word)": "Keynote (单词)",
+  "Diff algorithm is set on {where}.": "差异算法在 {where} 上设置。",
 }

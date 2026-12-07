@@ -304,6 +304,13 @@ export interface TextElement extends ElementBase {
   morph?: Morph
 }
 
+export type DiffAlgorithm =
+  | 'heckel'
+  | 'myers'
+  | 'keynote-token'
+  | 'keynote-char'
+  | 'keynote-word'
+
 export interface CodeElement extends ElementBase {
   type: 'code'
   /** Subset of properties of TextElement. */
@@ -324,6 +331,12 @@ export interface CodeElement extends ElementBase {
   themeAssetId?: string
   /** The name of the theme. */
   themeName?: string
+  /**
+   * Token diff algorithm used to pair code tokens across morph slides.
+   * Absent = `'heckel'`. Read from the first `CodeElement` in a `morphKey`
+   * group so the whole morph chain shares one consistent algorithm.
+   */
+  diffAlgorithm?: DiffAlgorithm
   /** Per-element morph overrides (`duration`, `animatePath`, `infinite`). See Morph. */
   morph?: Morph
 }

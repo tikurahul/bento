@@ -11,7 +11,8 @@
 // found during the #259 review (kept as a regression) or an invariant the
 // renderer builds on.
 
-import { HeckelDiff, type State, type Match } from '../slides/src/diff.ts'
+import { HeckelDiff, firstCodeWithMorphKey, type State, type Match } from '../slides/src/diff.ts'
+import type { DiffAlgorithm } from '../slides/src/model.ts'
 
 const FAILS: string[] = []
 const check = (name: string, cond: boolean) => {
@@ -20,11 +21,16 @@ const check = (name: string, cond: boolean) => {
 }
 
 /** A minimal doc: one code element per slide, all in one morph group. */
-const codeDoc = (contents: Array<string | null>, lang = 'js') => ({
+const codeDoc = (
+  contents: Array<string | null>,
+  lang = 'js',
+  diffAlgorithm?: DiffAlgorithm,
+) => ({
   slides: contents.map((content, i) => ({
     id: `s${i}`,
     elements: content === null ? [] : [{
       type: 'code', id: `c${i}`, morphId: 'g', content, grammarName: lang,
+      ...(i === 0 && diffAlgorithm ? { diffAlgorithm } : {}),
     }],
   })),
 }) as any
@@ -204,6 +210,58 @@ const toksOf = (states: State[] | undefined) =>
   check('foo() -> foo(x): both ( and ) keep their morph ids',
     !!open0 && !!close0 && !!open1 && !!close1 &&
     open0.morphId() === open1.morphId() && close0.morphId() === close1.morphId())
+}
+
+// 11. ALL DIFF ALGORITHMS — every DiffAlgorithm wires cleanly through
+//     HeckelDiff.computeDiffs with lossless tokens, unique morph ids, and
+//     expected granularity across multi-slide chains.
+{
+  const slides = [
+    '// hello world\nconst a = one()\nconst b = two()',
+    '// world hello\nconst b = two()\nconst a = one()',
+    '// world peace\nconst a = one()\nconst c = three()',
+  ]
+  const algos: DiffAlgorithm[] = ['heckel', 'myers', 'keynote-token', 'keynote-char', 'keynote-word']
+  for (const algo of algos) {
+    const states = new HeckelDiff(codeDoc(slides, 'js', algo)).computeDiffs('g')
+    const rebuiltOk = slides.every((src, i) =>
+      toksOf(states.get(i)).map((t: any) => t.content).join('') === src)
+    const uniqueOk = slides.every((_, i) => {
+      const ids = idsOf(states.get(i))
+      return ids.every(Boolean) && new Set(ids).size === ids.length
+    })
+    check(`${algo}: lossless and unique ids across 3 slides`, rebuiltOk && uniqueOk)
+  }
+
+  // keynote-char produces single-codepoint tokens on slide 0 AND chains ids 0 -> 1 -> 2
+  const charStates = new HeckelDiff(codeDoc(slides, 'js', 'keynote-char')).computeDiffs('g')
+  const charT0 = toksOf(charStates.get(0))
+  const charT2 = toksOf(charStates.get(2))
+  check('keynote-char: slide 0 tokens are single characters',
+    charT0.every((t: any) => Array.from(t.content).length === 1))
+  const firstC0 = charT0.find((t: any) => t.content === 'c')
+  const firstC2 = charT2.find((t: any) => t.content === 'c')
+  check('keynote-char: character morph id survives 3 slides',
+    !!firstC0 && !!firstC2 && firstC0.morphId() === firstC2.morphId())
+
+  // keynote-word splits comment words so swapped words keep their ids
+  const wordStates = new HeckelDiff(codeDoc(slides, 'js', 'keynote-word')).computeDiffs('g')
+  const w0 = toksOf(wordStates.get(0))
+  const w1 = toksOf(wordStates.get(1))
+  const hello0 = w0.find((t: any) => t.content === 'hello')
+  const hello1 = w1.find((t: any) => t.content === 'hello')
+  check('keynote-word: swapped comment word keeps its morph id',
+    !!hello0 && !!hello1 && hello0.morphId() === hello1.morphId())
+
+  // Group owner: first slide's diffAlgorithm governs the whole morphKey group
+  const mixed = codeDoc(['ab', 'ba'], 'js', 'keynote-char')
+  mixed.slides[1].elements[0].diffAlgorithm = 'heckel'
+  const owner = firstCodeWithMorphKey(mixed, 'g')
+  const mixedStates = new HeckelDiff(mixed).computeDiffs('g')
+  check('first slide owns diffAlgorithm for the morphKey group',
+    owner?.slideIndex === 0 &&
+    toksOf(mixedStates.get(0)).length === 2 &&
+    toksOf(mixedStates.get(1)).length === 2)
 }
 
 console.log(FAILS.length ? `\n${FAILS.length} FAILED` : '\nall passed')

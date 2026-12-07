@@ -3119,6 +3119,16 @@
           "type": "string",
           "maxLength": 65536
         },
+        "diffAlgorithm": {
+          "type": "string",
+          "enum": [
+            "heckel",
+            "myers",
+            "keynote-token",
+            "keynote-char",
+            "keynote-word"
+          ]
+        },
         "fillHidden": {
           "type": "boolean"
         },

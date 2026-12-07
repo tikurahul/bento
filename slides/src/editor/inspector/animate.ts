@@ -4,6 +4,7 @@
 import type { PropsPanel } from '../panels'
 import {
   type CodeElement,
+  type DiffAlgorithm,
   type Morph,
   type Slide,
   type SlideElement,
@@ -13,6 +14,7 @@ import {
   uid,
   paginates,
 } from '../../model'
+import { firstCodeWithMorphKey } from '../../diff'
 import {
   MORPH_DURATION_MAX,
   MORPH_DURATION_MIN,
@@ -20,7 +22,7 @@ import {
   morphPathColorFor,
   resolveMorphDuration,
 } from '../../blueprint'
-import { section, row, number, toggle, segmented } from './fields'
+import { section, row, number, toggle, segmented, labeledSelect } from './fields'
 import { color } from './color'
 import { resolveMathHtml } from '../../maths/delimiters'
 import { ICONS } from '../../icons'
@@ -170,6 +172,41 @@ export function buildMorphProps(p: PropsPanel, el: SlideElement) {
     // 'Loop morph', not 'Loop': the media panel's playback toggle owns that word
     row(p, 'Loop morph', toggle(!!el.morph?.infinite,
       (on) => setMorph({ infinite: on || undefined }, true)))
+  }
+
+  // Code token diff algorithm — owned by the first CodeElement in this
+  // morphKey group so the whole morph chain shares one consistent algorithm
+  // and token granularity. Subsequent slides show the active choice read-only.
+  if (el.type === 'code') {
+    const owner = firstCodeWithMorphKey(doc, morphKey(el))
+    const isFirst = !owner || owner.element === el
+    const active: DiffAlgorithm = owner?.element.diffAlgorithm ?? 'heckel'
+    const opts: Array<[DiffAlgorithm, string]> = [
+      ['heckel', t('Heckel')],
+      ['myers', t('Myers (LCS)')],
+      ['keynote-token', t('Keynote (Token)')],
+      ['keynote-char', t('Keynote (Character)')],
+      ['keynote-word', t('Keynote (Word)')],
+    ]
+    const sel = labeledSelect(opts, active, (v) => {
+      if (!isFirst) return
+      const next = v as DiffAlgorithm
+      p.mutate(el.id, (e) => {
+        if (e.type !== 'code') return
+        if (next === 'heckel') delete e.diffAlgorithm
+        else e.diffAlgorithm = next
+      }, true)
+    })
+    sel.disabled = !isFirst
+    row(p, 'Diff algorithm', sel)
+    if (!isFirst && owner) {
+      const hint = document.createElement('p')
+      hint.className = 'ed-hint ed-status'
+      hint.textContent = t('Diff algorithm is set on {where}.', {
+        where: slideLabel(p, owner.slide, owner.slideIndex),
+      })
+      p.host.appendChild(hint)
+    }
   }
 
   // Scrub through the morph on the canvas — from the slide before (0%) to this

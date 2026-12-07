@@ -37,6 +37,7 @@ export const ROW_TIPS: Record<string, string> = {
   'Show paths': 'Draw blueprint Bézier paths and stagger moving tokens while presenting',
   'Path color': 'Deck-wide. Colour of blueprint morph paths. Defaults to classic blueprint blue.',
   'Loop morph': 'Restart and replay this morph continuously while presenting',
+  'Diff algorithm': 'How code tokens are matched across morph slides. Set on the first slide of the morph group.',
   'Exit color': 'Deck-wide. Colour of disappearing tokens and redline strikes. Defaults to architectural redline.',
   'Slide name': 'Optional. Shown in the Link to and Variant of lists and on variant thumbnails, so this slide is easy to pick.',
   'On hover': 'While presenting, what happens when the pointer rests on an element that has a Hover group: dim the other groups, or switch which content shows.',
